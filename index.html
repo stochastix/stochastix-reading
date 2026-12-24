@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' docs.google.com *.googleusercontent.com; img-src 'self' https:; font-src 'self'; base-uri 'none'; form-action 'none';">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="A permanent, searchable reading list and bibliographic archive with per-book deep links and provenance notes.">
+  <title>Reading List — Permanent Library</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#shelf-main">Skip to reading list</a>
+
+  <div class="page-shell">
+    <header class="masthead">
+      <div class="masthead-inner">
+        <div class="masthead-brand">
+          <p class="masthead-kicker">Permanent Index</p>
+          <h1 class="masthead-title">Reading List</h1>
+        </div>
+        <div class="masthead-stats" aria-label="Library overview">
+          <span class="stat-chip" id="stat-total">0 books</span>
+          <span class="stat-sep" aria-hidden="true">/</span>
+          <span class="stat-chip" id="stat-reading">0 reading</span>
+          <span class="stat-sep" aria-hidden="true">/</span>
+          <span class="stat-chip" id="stat-finished">0 finished</span>
+          <span class="source-badge" id="source-badge" data-source="loading">Loading…</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="controls-bar" aria-label="Search, filter, and sort books">
+      <div class="controls-inner">
+        <div class="controls-primary">
+          <div class="search-field">
+            <svg class="search-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <circle cx="8.75" cy="8.75" r="5.75" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M13 13l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <label class="sr-only" for="search-input">Search books by title, author, notes, discovery context, or tags</label>
+            <input
+              id="search-input"
+              class="search-input"
+              type="search"
+              placeholder="Search titles, authors, notes, provenance, tags…"
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <kbd class="search-shortcut" id="search-shortcut" aria-hidden="true">/</kbd>
+            <button
+              id="search-clear"
+              class="search-clear"
+              type="button"
+              aria-label="Clear search"
+              hidden
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="sort-group">
+            <label class="sr-only" for="sort-select">Sort books by</label>
+            <select id="sort-select" class="sort-select" aria-label="Sort books by">
+              <option value="date_added">Date Added</option>
+              <option value="title">Title</option>
+              <option value="authors">Author</option>
+              <option value="publication_year">Publication Year</option>
+            </select>
+            <button
+              id="sort-dir-btn"
+              class="sort-dir-btn"
+              type="button"
+              aria-label="Toggle sort order"
+              title="Toggle ascending or descending sort"
+              data-dir="desc"
+            >
+              <svg class="sort-dir-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M8 3v10M4.5 9.5L8 13l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="controls-filters">
+          <div class="filter-pills" id="filter-pills" role="group" aria-label="Filter by status">
+            <button type="button" class="filter-pill" data-filter="all" aria-pressed="true">
+              <span class="pill-label">All</span>
+              <span class="pill-count" data-count-for="all">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-filter="to_buy" aria-pressed="false">
+              <span class="pill-label">To Buy</span>
+              <span class="pill-count" data-count-for="to_buy">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-filter="bought" aria-pressed="false">
+              <span class="pill-label">Bought</span>
+              <span class="pill-count" data-count-for="bought">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-filter="borrowed" aria-pressed="false">
+              <span class="pill-label">Borrowed</span>
+              <span class="pill-count" data-count-for="borrowed">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-filter="reading" aria-pressed="false">
+              <span class="pill-label">Reading</span>
+              <span class="pill-count" data-count-for="reading">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-filter="finished" aria-pressed="false">
+              <span class="pill-label">Finished</span>
+              <span class="pill-count" data-count-for="finished">0</span>
+            </button>
+          </div>
+
+        </div>
+
+        <div id="tag-strip" class="tag-strip" role="group" aria-label="Filter by tag" hidden></div>
+      </div>
+    </section>
+
+    <main id="shelf-main" class="shelf-main" tabindex="-1">
+      <div class="results-bar">
+        <p id="results-summary" class="results-summary" aria-live="polite">Loading catalog…</p>
+        <button id="reset-filters-btn" class="reset-link" type="button" hidden>Reset filters</button>
+      </div>
+
+      <ol id="book-list" class="book-list" aria-busy="true"></ol>
+
+      <section id="empty-state" class="empty-state" hidden aria-label="No matching books">
+        <p class="empty-title" id="empty-title">No books match your filters</p>
+        <p class="empty-hint" id="empty-hint">Try broadening your search terms or clearing the active status and tag filters.</p>
+        <button id="empty-reset-btn" class="btn-secondary" type="button">Show all books</button>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <p id="footer-status" class="footer-status">Permanent reading index · Zero trackers · Static archive</p>
+        <p class="footer-note">Press <kbd>/</kbd> to search · Click any entry for bibliographic details &amp; notes</p>
+      </div>
+    </footer>
+  </div>
+
+  <dialog id="book-drawer" class="drawer" closedby="any" aria-labelledby="drawer-title">
+    <div class="drawer-surface">
+      <header class="drawer-header">
+        <span class="drawer-kicker" id="drawer-kicker">Catalog Entry</span>
+        <div class="drawer-header-actions">
+          <button id="drawer-share-btn" class="drawer-action-btn" type="button" aria-label="Share this book">
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+              <circle cx="12" cy="3.5" r="1.75" fill="none" stroke="currentColor" stroke-width="1.4"/>
+              <circle cx="4" cy="8" r="1.75" fill="none" stroke="currentColor" stroke-width="1.4"/>
+              <circle cx="12" cy="12.5" r="1.75" fill="none" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M5.6 7.1l4.8-2.7M5.6 8.9l4.8 2.7" fill="none" stroke="currentColor" stroke-width="1.4"/>
+            </svg>
+            <span id="drawer-share-label">Share</span>
+          </button>
+          <button id="drawer-close-btn" class="drawer-close-btn" type="button" aria-label="Close book details" autofocus>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div id="drawer-body" class="drawer-body"></div>
+    </div>
+  </dialog>
+
+  <div class="toast-region" role="region" aria-label="Notifications">
+    <div id="toast" class="toast" popover="manual">
+      <span id="toast-message" class="toast-message"></span>
+      <button
+        id="toast-close"
+        class="toast-close"
+        type="button"
+        popovertarget="toast"
+        popovertargetaction="hide"
+        aria-label="Dismiss notification"
+      >
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+          <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <p class="sr-only">Screen reader announcements</p>
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
